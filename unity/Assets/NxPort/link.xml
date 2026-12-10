@@ -3,6 +3,7 @@
   <assembly fullname="Assembly-CSharp">
     <type fullname="CameraController" preserve="all"/>
     <type fullname="ControllerPointer" preserve="all"/>
+    <type fullname="PrefsManager" preserve="all"/>
     <type fullname="PostProcessV2_Handler" preserve="all"/>
   </assembly>
   <assembly fullname="NxPort" preserve="all"/>

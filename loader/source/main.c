@@ -929,8 +929,13 @@ int main(int argc, char *argv[]) {
    * the compile-time GAME_HOME default. See nx_gameroot.c. */
   game_root_init(argc, argv);
 
-  socketInitializeDefault();
-  debugPrintf("[boot] === ultrakill_nx r93 (Unity/GLES / lightweight runtime diagnostics; render detours opt-in) ===\n");
+  SocketInitConfig netConfig=*socketGetDefaultInitConfig();
+  netConfig.udp_tx_buf_size=0x10000;
+  netConfig.udp_rx_buf_size=0x20000;
+  netConfig.sb_efficiency=8;
+  Result netResult=socketInitialize(&netConfig);
+  debugPrintf("[network] socket init=%08x UDP tx=64 KiB rx=128 KiB buffers=8\n",netResult);
+  debugPrintf("[boot] === ultrakill_nx r104 (single-player maintenance release; Unity/GLES) ===\n");
   nx_cpu_init();
   {
     u64 program = 0;

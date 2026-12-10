@@ -51,7 +51,7 @@ def main():
     p=argparse.ArgumentParser()
     for name in ('base','export','nro','native-elf','output','unity-log','il2cpp-log'):p.add_argument('--'+name,required=True,type=Path)
     p.add_argument('--fsr-bundles', required=True, type=Path)
-    p.add_argument('--version',choices=tuple(f'r{n}' for n in range(52,94)),default='r52')
+    p.add_argument('--version',choices=tuple(f'r{n}' for n in range(52,94)) + ('r104',),default='r52')
     p.add_argument('--language-dir',type=Path,help='Generated language TSV tables')
     p.add_argument('--font-bundle',type=Path,help='Android nx_fonts.bundle')
     p.add_argument('--font-license',type=Path,help='Upstream SIL OFL license for the CJK font')
@@ -68,11 +68,11 @@ def main():
         assert all(any(tag in n for n in names) for tag in
                    ('NxSettingsLabel_', 'NxPortSettings_FirstVisible_', 'NxLoc_Refresh_')), 'Stale pre-r84 IL2CPP library in Gradle export; copy the freshly compiled library and matching symbols first'
         assert b'NxSettingsLabel' in (a.export/'assets/bin/Data/Managed/Metadata/global-metadata.dat').read_bytes(), 'Stale pre-r84 code metadata'
-    if a.version in ('r85','r86','r87','r88','r89','r90','r91','r92','r93'):
+    if a.version in ('r85','r86','r87','r88','r89','r90','r91','r92','r93','r94','r95','r96','r97','r98','r99','r100','r101','r102','r103','r104'):
         assert all(any(tag in n for n in names) for tag in
                    ('NxPortSettings_AttachNative_', 'NxPortSettings_AttachPage_', 'NxPortSettings_UpdateCommunityLink_')), 'Stale pre-r85 settings library'
         assert '[nx-settings] PASS:' in a.unity_log.read_text(encoding='utf-8'), 'Settings checks missing'
-    if a.version in ('r86','r87','r88','r89','r90','r91','r92','r93'):
+    if a.version in ('r86','r87','r88','r89','r90','r91','r92','r93','r94','r95','r96','r97','r98','r99','r100','r101','r102','r103'):
         assert any('NxPortSettings_ConfigureCommunity_' in n for n in names), 'Stale pre-r86 community button library'
         assert '[nx-community] PASS:' in a.unity_log.read_text(encoding='utf-8'), 'Community row fitting check missing'
         assert any('NxLoc_AttachFallbacks_' in n for n in names), 'Late font fallback code missing'
@@ -80,10 +80,10 @@ def main():
         assert '[nx-font] PASS:' in a.unity_log.read_text(encoding='utf-8'), 'Native font bundle validation missing'
         font_manifest = a.font_bundle.with_suffix('.bundle.manifest').read_text(encoding='utf-8').lower()
         assert all(name in font_manifest for name in ('vcr-osd-replayed.ttf', 'liberationsans.ttf', 'nxcjk.ttf')), 'Incomplete UI font bundle'
-    if a.version in ('r87','r88','r89','r90','r91','r92','r93'):
+    if a.version in ('r87','r88','r89','r90','r91','r92','r93','r94','r95','r96','r97','r98','r99','r100','r101','r102','r103'):
         assert any('NxDeathTextBinding_Show_' in n for n in names), 'Localized death renderer missing'
         assert '[nx-death] PASS:' in a.unity_log.read_text(encoding='utf-8'), 'Localized death geometry check missing'
-    if a.version in ('r88','r89','r90','r91','r92','r93'):
+    if a.version in ('r88','r89','r90','r91','r92','r93','r94','r95','r96','r97','r98','r99','r100','r101','r102','r103'):
         assert any('NxSceneMemory_WrapSceneLoad_' in n for n in names), 'Scene cleanup library missing'
         assert '[nx-memory-order] PASS:' in a.unity_log.read_text(encoding='utf-8'), 'Scene cleanup ordering check missing'
         assert any('nouveau_nx_trim_memory' in name for name in Elf(a.native_elf).symbols()), 'Mesa trim missing'
@@ -91,19 +91,23 @@ def main():
         memory_log = a.scene_memory_log or a.unity_log.with_name(f'unity-{a.version}-memory-isolated.log')
         assert '[nx-memory-scenes] PASS:' in memory_log.read_text(encoding='utf-8'), 'Real scene cleanup lifecycle check missing'
         assert b'nxb_memory_trim' in (libs/'libil2cpp.so').read_bytes(), 'Render-thread trim bridge missing'
-    if a.version in ('r89','r90','r91','r92','r93'):
+    if a.version in ('r89','r90','r91','r92','r93','r94','r95','r96','r97','r98','r99','r100','r101','r102','r103'):
         assert any('// NX_RENDER_OWNER_TEARDOWN' in p.read_text(encoding='utf-8') for p in (a.export/'Il2CppOutputProject/Source/il2cppOutput').glob('Assembly-CSharp*.cpp')), 'Compositor teardown hook must be compiled before packaging'
         assert a.render_check_log and '[nx-render-restart] PASS:' in a.render_check_log.read_text(encoding='utf-8'), 'GPU restart check missing'
         assert all(any(tag in n for n in names) for tag in ('NxGameRenderTargets_SyncCameras_', 'NxBridge_RenderFaults_')), 'Render recovery library missing'
         assert any('nxb_render_faults' in name for name in Elf(a.native_elf).symbols()), 'GPU fault bridge missing'
         assert any('// NX_AUDIO_LISTENER_GUARD' in p.read_text(encoding='utf-8') for p in (a.export/'Il2CppOutputProject/Source/il2cppOutput').glob('Assembly-CSharp*.cpp')), 'Loading audio guard missing'
-    if a.version in ('r92','r93'):
+    if a.version in ('r92','r93','r94','r95','r96','r97','r98','r99','r100','r101','r102','r103'):
         assert all(any(tag in n for n in names) for tag in ('NxSceneMemory_UnloadScene_', 'NxGameRenderTargets_Detach_')), 'Restart completion/detach library missing'
         generated=a.export/'Il2CppOutputProject/Source/il2cppOutput'
         assert any('// NX_FPS_MENU_REQUEST' in p.read_text(encoding='utf-8') for p in generated.glob('Assembly-CSharp*.cpp')), 'Immediate FPS menu hook missing'
         assert any('// NX_RENDER_DETACH' in p.read_text(encoding='utf-8') for p in generated.glob('Assembly-CSharp*.cpp')), 'Camera detach must precede texture teardown'
         assert any('nxb_fps_request' in n for n in Elf(a.native_elf).symbols()), 'Immediate FPS export missing'
         assert 'five paused repeated-mission cleanup cycles' in a.scene_memory_log.read_text(encoding='utf-8'), 'Paused repeated restart test missing'
+    if a.version=='r104':
+        assert any('NxMenuInput_Bind_' in n for n in names) and any('NxPreferenceFlush_Flush_' in n for n in names)
+        assert not any('NxLanSession_' in n or 'NxLanGameHooks_' in n for n in names), 'Multiplayer code in solo build'
+        assert not any(n.startswith(('nxb_lan_', 'nxb_online_', 'zts_')) for n in Elf(a.native_elf).symbols()), 'Multiplayer network code in solo build'
     assert any('NxPerformance_Awake' in n for n in names), 'One-shot visual profile missing'
     assert not any('NxPerformance_Update' in n for n in names), 'TEST10 per-frame settings search regression present'
     assert any('NxSpawnWarmup_Prewarm' in n for n in names), 'Enemy material prewarm missing'
@@ -162,7 +166,7 @@ def main():
                         (a.font_license,a.output/'licenses/NotoSansCJK-OFL.txt')):
             dst.parent.mkdir(parents=True,exist_ok=True)
             temporary=dst.with_name(dst.name+'.nx-tmp');shutil.copy2(src,temporary);temporary.replace(dst)
-    if a.version in ('r83','r84','r85','r86','r87','r88','r89','r90','r91','r92','r93'):
+    if a.version in ('r83','r84','r85','r86','r87','r88','r89','r90','r91','r92','r93','r94','r95','r96','r97','r98','r99','r100','r101','r102','r103'):
         assert all((a.output/'assets/NxPort/lang'/f'{code}.tsv').is_file() for code in
                    ('ru','uk','de','fr','es','pt-BR','it','pl','tr','ja','ko','zh-Hans','zh-Hant')), 'Incomplete r83 languages'
         assert (a.output/'assets/NxPort/nx_fonts.bundle').is_file(), 'Missing r83 CJK font'

@@ -13,7 +13,7 @@ include $(DEVKITPRO)/libnx/switch_rules
 TARGET    := ultrakill_nx
 APP_TITLE := ULTRAKILL NX
 APP_AUTHOR := Dimasick-git (loader: ChanseyIsTheBest, fgsfds, TheOfficialFloW)
-APP_VERSION := 0.1.0
+APP_VERSION := 2.0.1
 APP_ICON  := $(if $(wildcard $(TOPDIR)/icon.jpg),$(TOPDIR)/icon.jpg,$(DEVKITPRO)/libnx/default_icon.jpg)
 export APP_TITLE APP_AUTHOR APP_VERSION APP_ICON
 NX_EXPERIMENTAL_FRAMEGEN ?= 0

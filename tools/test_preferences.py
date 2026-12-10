@@ -32,7 +32,7 @@ int main(void){
 }
 '''
     with tempfile.TemporaryDirectory() as tmp:
-        p=Path(tmp)/'test.c';exe=Path(tmp)/'test.exe';p.write_text(pre+code+test)
+        p=Path(tmp)/'test.c';exe=Path(tmp)/'test.exe';p.write_text(pre+(ROOT/'loader/source/nx_fps_policy.h').read_text().replace('#pragma once','')+code+test)
         subprocess.run([a.cc,'-std=c11','-O2','-Wall','-Wextra',str(p),'-o',str(exe)],check=True)
         subprocess.run([str(exe)],cwd=tmp,check=True)
     print('PASS: clean/empty local preferences get old SD defaults, existing custom preferences and disabled profile preserved')

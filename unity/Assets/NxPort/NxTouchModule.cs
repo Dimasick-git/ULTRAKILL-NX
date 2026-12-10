@@ -3,6 +3,7 @@ using System.Reflection;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace NxPort
 {
@@ -35,12 +36,16 @@ namespace NxPort
             return click ? click : terminal ? terminal.gameObject : null;
         }
 
+        internal bool Holding => held;
+
         public override bool IsModuleSupported() => false;
         public override bool ShouldActivateModule() => false;
         public override void Process() { }
 
         public static Vector2 MapPoint(Vector2 screen, BaseRaycaster raycaster)
         {
+            if (raycaster is GraphicRaycaster graphic && graphic.TryGetComponent<Canvas>(out var canvas)
+                && canvas.renderMode == RenderMode.ScreenSpaceOverlay) return screen;
             var camera = raycaster ? raycaster.eventCamera : null;
             if (!camera || !camera.targetTexture) return screen;
             return new Vector2(screen.x / Screen.width * camera.targetTexture.width,
@@ -68,6 +73,10 @@ namespace NxPort
 
         static bool Above(RaycastResult a, RaycastResult b)
         {
+            var cameraA = a.module.eventCamera;
+            var cameraB = b.module.eventCamera;
+            if (a.module != b.module && cameraA && cameraB && cameraA.depth != cameraB.depth)
+                return cameraA.depth > cameraB.depth;
             if (a.module.sortOrderPriority != b.module.sortOrderPriority)
                 return a.module.sortOrderPriority > b.module.sortOrderPriority;
             if (a.module.renderOrderPriority != b.module.renderOrderPriority)
@@ -97,7 +106,8 @@ namespace NxPort
                 pointer.eligibleForClick = true; pointer.dragging = false; pointer.useDragThreshold = true;
                 pointer.pressPosition = position; pointer.pointerPressRaycast = hit;
                 pointer.clickTime = Time.unscaledTime; pointer.clickCount = 1;
-                if (!NxSoftKeyboard.ContainsTarget(hit.gameObject)) DeselectIfSelectionChanged(hit.gameObject, pointer);
+                if (ExecuteEvents.GetEventHandler<ISelectHandler>(hit.gameObject) && !NxSoftKeyboard.ContainsTarget(hit.gameObject))
+                    DeselectIfSelectionChanged(hit.gameObject, pointer);
                 pointer.pointerPress = ExecuteEvents.ExecuteHierarchy(hit.gameObject, pointer, ExecuteEvents.pointerDownHandler)
                     ?? ClickTarget(hit.gameObject);
                 pointer.rawPointerPress = hit.gameObject;
@@ -110,7 +120,14 @@ namespace NxPort
                 if (pointer.pointerDrag && !pointer.dragging && (!pointer.useDragThreshold ||
                     (screen - start).sqrMagnitude >= eventSystem.pixelDragThreshold * eventSystem.pixelDragThreshold))
                 {
-                    ExecuteEvents.Execute(pointer.pointerDrag, pointer, ExecuteEvents.beginDragHandler);
+                    // ScrollRect measures the gesture from its begin-drag point.
+                    if (pointer.pointerDrag.GetComponent<ScrollRect>())
+                    {
+                        pointer.position = pointer.pressPosition;
+                        ExecuteEvents.Execute(pointer.pointerDrag, pointer, ExecuteEvents.beginDragHandler);
+                        pointer.position = position;
+                    }
+                    else ExecuteEvents.Execute(pointer.pointerDrag, pointer, ExecuteEvents.beginDragHandler);
                     pointer.dragging = true;
                     if (pointer.pointerPress != pointer.pointerDrag)
                     {

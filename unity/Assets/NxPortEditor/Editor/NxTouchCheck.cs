@@ -65,10 +65,19 @@ public static class NxTouchCheck
             var content = Element("Content", scrollGo.transform, new Vector2(400, 900));
             scroll.content = (RectTransform)content.transform; scroll.viewport = (RectTransform)scrollGo.transform;
             Canvas.ForceUpdateCanvases(); renderCamera.GetComponent<Camera>().Render(); var previous = scroll.content.anchoredPosition;
-            module.Sample(true, center); module.Sample(true, center + new Vector2(0, 20));
+            module.Sample(true, center);
             module.Sample(true, center + new Vector2(0, 100));
             module.Sample(false, center + new Vector2(0, 100));
-            Require((scroll.content.anchoredPosition - previous).sqrMagnitude > 100, "scroll list follows finger drag");
+            Require(scroll.content.anchoredPosition.y > previous.y + 10, "single-move upward swipe scrolls content upward");
+            var row = Element("Lower setting", content.transform, new Vector2(180, 40));
+            ((RectTransform)row.transform).anchoredPosition = new Vector2(0, -370);
+            scroll.verticalNormalizedPosition = 1;
+            NxSettingsScroll.Reveal(scroll, (RectTransform)row.transform);
+            Require(scroll.verticalNormalizedPosition < 0.3f, "selecting a lower setting scrolls down");
+            var upper = Element("Upper setting", content.transform, new Vector2(180, 40));
+            ((RectTransform)upper.transform).anchoredPosition = new Vector2(0, 370);
+            NxSettingsScroll.Reveal(scroll, (RectTransform)upper.transform);
+            Require(scroll.verticalNormalizedPosition > 0.7f, "selecting an upper setting scrolls up");
             var cameraGo = new GameObject("RT camera", typeof(Camera));
             var texture = new RenderTexture(640, 360, 0);
             try

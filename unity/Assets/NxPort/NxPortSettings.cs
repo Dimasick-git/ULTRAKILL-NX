@@ -5,6 +5,7 @@ using SettingsMenu.Models;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 
 namespace NxPort
@@ -124,6 +125,7 @@ namespace NxPort
                 Dropdown(page, content, section, "Language", LanguageOptions, NxBridge.ConfigInt("ui_language"), v => {
                     Queue("ui_language", v); NxLoc.Load(NxLoc.Resolve(v));
                 });
+
             });
             AttachPage(root, "Controls", (page, content) => {
                 var section = Section(page, content, "Gyroscope");
@@ -146,11 +148,21 @@ namespace NxPort
             var target = root.Find("Pages/" + name); if (!target) return;
             var page = target.GetComponent<SettingsPageBuilder>(); var content = target.Find("Scroll Rect/Contents");
             if (!page || !page.isActiveAndEnabled || !page.assets || !content || content.Find("NX " + name)) return;
-            // Original BuildPage clears its container in Awake; wait for it.
-            if (content.childCount == 0) return;
+            // Stock pages build in Awake, before this Update. A platform may
+            // omit every stock row, so empty content must still get NX controls.
             build(page, content);
             var marker = new GameObject("NX " + name); marker.transform.SetParent(content, false); marker.SetActive(false);
-            page.RefreshSelectableNavigation(); LayoutRebuilder.MarkLayoutForRebuild(content as RectTransform);
+            page.RefreshSelectableNavigation();
+            var system = EventSystem.current;
+            var selected = system ? system.currentSelectedGameObject : null;
+            if (system && (!selected || selected == target.gameObject || !selected.activeInHierarchy))
+            {
+                var first = page.GetFirstSelectable();
+                if (first) system.SetSelectedGameObject(first.gameObject);
+            }
+            var scroll = content.GetComponentInParent<ScrollRect>();
+            if (scroll && !scroll.GetComponent<NxSettingsScroll>()) scroll.gameObject.AddComponent<NxSettingsScroll>();
+            LayoutRebuilder.MarkLayoutForRebuild(content as RectTransform);
             NxBridge.Log("[settings] native " + name + " rows attached");
         }
         static bool UpdateCommunityLink()

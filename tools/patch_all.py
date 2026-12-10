@@ -16,6 +16,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
+def normalize_pch_bom(data):
+    # Unity can prefix generated files with a UTF-8 BOM. Prepending an include
+    # moves it into the translation unit, where Clang reads it as an identifier.
+    # Keep a legal leading BOM and every other byte (including string literals).
+    return re.sub(rb'(?m)(?<=\n)\xef\xbb\xbf(?=#include "pch-cpp\.hpp")', b'', data)
+
 
 def find(gen, function, prefer=None):
     """Файл с определением function; при нескольких -- тот, где есть prefer
@@ -65,6 +71,11 @@ def main():
     run("patch_audio_listener.py", gen)
     run("patch_render_teardown.py", gen)
     run("patch_fps_limit.py", gen)
+    normalized=0
+    for cpp in gen.glob('*.cpp'):
+        data=cpp.read_bytes();fixed=normalize_pch_bom(data)
+        if fixed!=data:cpp.write_bytes(fixed);normalized+=1
+    print(f'Normalized displaced generated PCH BOMs: {normalized}')
     print("все правки на месте")
 
 
